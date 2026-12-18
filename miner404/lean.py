@@ -1,7 +1,7 @@
-"""The tilt of a low or mid-height object, chosen by one model call at the end of a prompt.
 
-The finished module is rendered at each allowed tilt in four front views; the model compares every sheet with the photo and
-gives each view a penalty, and the tilt with the lowest total is shipped. Numpy + Pillow only, no state."""
+
+
+
 from __future__ import annotations
 
 import base64
@@ -14,7 +14,7 @@ import re
 import numpy as np
 from PIL import Image
 
-LOW, MID, TOP, THIN = 0.2, 0.5, 0.65, 0.25  # height / max(width, depth) bands; narrow / wide side of the footprint
+LOW, MID, TOP, THIN = 0.2, 0.5, 0.65, 0.25
 LOW_ANGLES, MID_ANGLES = (15, 22, 30), (0, 15, 22, 30)
 BAKE = "__bake404(THREE, root);"
 _LINE = re.compile(r"\n[^\n]*__low\.[^\n]*root\.rotation\.x[^\n]*")
@@ -30,7 +30,7 @@ USER = (
 
 
 def at_angle(source: str, angle: int) -> str | None:
-    """The module with every height-dependent tilt line replaced by one fixed tilt (0 = level)."""
+
     text = _LINE.sub("", source)
     at = text.rfind(BAKE)
     if text == source or at < 0 or "root.rotation.x" in text[text.find("const __low"):]:
@@ -39,7 +39,7 @@ def at_angle(source: str, angle: int) -> str | None:
 
 
 def angles(sheet: bytes) -> tuple[int, ...]:
-    """The tilts to compare, from a far-camera front + side pair of the level module; empty = keep the present rule."""
+
     pair = np.asarray(Image.open(io.BytesIO(sheet)).convert("RGB"))
     box = []
     for i in range(2):
@@ -55,7 +55,7 @@ def angles(sheet: bytes) -> tuple[int, ...]:
 
 
 def order(source: str, options: tuple[int, ...]) -> list[int]:
-    """Sheet order, fixed by the module text, so no tilt always sits in the same place."""
+
     out = list(options)
     random.Random(hashlib.sha256(source.encode()).hexdigest()).shuffle(out)
     return out
@@ -93,7 +93,7 @@ def same(one: bytes, two: bytes) -> bool:
 
 
 def choose(reply: str, options: list[int], top: int = 30) -> int:
-    """The tilt with the lowest summed penalty among those up to `top`; ties go to the smaller tilt."""
+
     marks = json.loads(reply)["penalties"]
     total = {a: sum(float(marks[k][v]) for v in VIEWS) for k, a in zip("ABCD", options) if a <= top}
     return min(total, key=lambda a: (total[a], a))

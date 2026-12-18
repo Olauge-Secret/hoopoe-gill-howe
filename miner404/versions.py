@@ -2,7 +2,7 @@ from .pipeline import Draft, StagePlan, Step
 
 ACTIVE_PLAN = StagePlan(
     drafts=(
-        # one plain draft: with a single draft the draft select, the critique and the merge do not run
+
         Draft(start='plain', model='gpt-6.2-sol', effort='high'),
     ),
     steps=(
@@ -19,7 +19,7 @@ ACTIVE_PLAN = StagePlan(
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), info=('gate',), nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
-        # rounds 14-17: four more patch rounds, each kept only if the left front view judges it no worse
+
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), gate_views=1, nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), gate_views=1, nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
         Step(rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'), patch=True, info=('gate',), gate_views=1, nudge=' Before anything else, compare the reference photo with the current model for small visible details that the model leaves out or simplifies, and add or sharpen the most visible of them, keeping the overall shape, proportions, pose and colours as they are.'),
@@ -32,19 +32,19 @@ ACTIVE_PLAN = StagePlan(
 )
 
 
-# rounds 3 and 5: a short guide to which differences from the photo matter most
+
 from dataclasses import replace as _replace
 from .prompts import PLAYBOOK as _PLAYBOOK
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_replace(step, nudge=step.nudge + _PLAYBOOK) if index in (2, 4) else step
                                                for index, step in enumerate(ACTIVE_PLAN.steps)))
 
 
-# rounds 18-19: two more patch rounds after round 17, as rounds 14-17 (detail nudge, left-only gate); each runs only while its
-# rewrite and gate ask fit the budget at their worst case with the end reserve and two calls kept (pipeline.run_tail); the
-# planner does not see them, so rounds 1-17 are planned and run as before
+
+
+
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, tail=(ACTIVE_PLAN.steps[-1],) * 2)
 
-# la (port_la.py): rounds 7 and 9 as gpt-6.2-astra high SEARCH/REPLACE detail edits that keep every part; no Sol fallback
+
 _LA_NUDGE = ' This is a careful edit, not a rebuild: never remove, merge or simplify any part the module has now; every part that exists before this edit must still exist after it. Fix the details part by part where the module differs from the photo (small part shapes, edges and rims, holes, joints, trims, text and surface detail), each with a small SEARCH/REPLACE edit.'
 _LA = list(ACTIVE_PLAN.steps)
 for _i in (6, 8):
@@ -53,29 +53,25 @@ for _i in (6, 8):
                        nudge=_LA_NUDGE + _LA[_i].nudge)
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_LA))
 
-# p14 (port_p14.py, user order 12-13): plan 14 rounds instead of 17; budget-only tail kept
+
 _P14 = 14
 assert len(ACTIVE_PLAN.steps) >= _P14
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=ACTIVE_PLAN.steps[:_P14])
 
-# la2p (port_la2p.py, user order 12-13; planner prices Astra full rewrites at 18K): rounds 2 and 5 fixed Sol xhigh; late Astra rounds 7 as complete rewrites that keep every part
-_LA2_FULL = ' This is a correction of the current module, not a new design: return the complete module, built from the current code. Keep every part the module has now; never remove, merge or simplify a part to make a fix easier, and never start over. Modify the existing code part by part where it differs from the photo (part shapes, sizes and positions, edges and rims, holes, joints, trims, text and surface detail).'
-_LA2 = list(ACTIVE_PLAN.steps)
-for _i in (1, 4):
-    assert _LA2[_i].rewrites[0][0] == 'gpt-6-astra', _i
-    _LA2[_i] = _replace(_LA2[_i], rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'))
-for _i in (6,):
-    assert _LA2[_i].rewrites[0][0] == 'gpt-6.2-astra' and _LA2[_i].patch and _LA2[_i].nudge.startswith(_LA_NUDGE), _i
-    _LA2[_i] = _replace(_LA2[_i], patch=False, nudge=_LA2_FULL + _LA2[_i].nudge[len(_LA_NUDGE):])
-ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_LA2))
 
-# skc (port_skc.py, user order 12-13): round 1 focus 'shapekc' instead of 'materials'; round 2 unchanged
+_R25 = list(ACTIVE_PLAN.steps)
+for _i in (1, 4):
+    assert _R25[_i].rewrites[0][0] == 'gpt-6-astra', _i
+    _R25[_i] = _replace(_R25[_i], rewrites=(('gpt-6.2-sol', 'xhigh'),), fallback=('gpt-6.2-sol', 'high'))
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_R25))
+
+
 _SKC = list(ACTIVE_PLAN.steps)
 assert _SKC[0].focus and _SKC[0].focus[0] == 'materials', _SKC[0].focus
 _SKC[0] = _replace(_SKC[0], focus=('shapekc',))
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_SKC))
 
-# fstk (port_fstk2.py, user order 12-13): STK rl, the raised-decoration line appended to round 9's nudge.
+
 _RL = (" Also make every raised decoration the photo shows (sculpted figures, reliefs, embossing, carved patterns, feathers"
        " and other attached pieces) as real 3D geometry, not a texture, with its size and height as in the photo.")
 _FS = list(ACTIVE_PLAN.steps)
@@ -84,19 +80,17 @@ _FS[8] = _replace(_FS[8], nudge=_FS[8].nudge + _RL)
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_FS))
 
 
-# of1 (port_of1.py): outer-silhouette-first line on the step-0 shape rewrite
+
+_VP = "\n\n" + "The current module is checked work, not a draft. Change a part only when you can name what is wrong with it against the photo. Copy every other part as it is, with its code, numbers, colours and textures unchanged: do not re-estimate, re-tune or re-write it on the way. A part the judge's notes say both versions capture, or name as better in the current module, counts as right unless the same notes or the photo show a fault in it. This limits nothing you fix: any part the photo or the notes show wrong, simplified or missing you may change, rebuild or add as boldly as the fix needs."
+_VPS = list(ACTIVE_PLAN.steps)
+assert _VPS[5].rewrites and not _VPS[5].patch and _VPS[5].rewrites[0][1] == 'max' and _VP not in _VPS[5].nudge
+_VPS[5] = _replace(_VPS[5], nudge=_VPS[5].nudge + _VP)
+ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_VPS))
+
+
+
 _OF = ' First compare the reference photo and current render for the outer silhouette, overall width-to-height ratio, and the relative size and connection of the main masses. If one of these is visibly wrong, correct the largest such error before changing tassels, text, relief, color, or other small decorations. Preserve parts whose shape already matches the photo.'
 _OFS = list(ACTIVE_PLAN.steps)
 assert _OFS[0].focus == ('shapekc',) and not _OFS[0].patch and _OF not in _OFS[0].nudge
 _OFS[0] = _replace(_OFS[0], nudge=_OF + _OFS[0].nudge)
 ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_OFS))
-
-
-# o34 (port_o34.py): round 2 parts (the former round 3), rounds 3 and 4 colours and materials; rounds 5-14 as before
-_O34 = list(ACTIVE_PLAN.steps)
-assert len(_O34) == 14 and _O34[0].focus == ("shapekc",) and _O34[1].focus == ("materials", "shape") and not _O34[1].nudge
-assert _O34[2].focus == () and _PLAYBOOK in _O34[2].nudge and _O34[3].focus == () and not _O34[3].nudge
-assert _O34[0].rewrites == _O34[1].rewrites == _O34[2].rewrites == _O34[3].rewrites and not any(s.patch for s in _O34[:4])
-_O34M = _replace(_O34[1], focus=("materials",))
-_O34[1:4] = [_O34[2], _O34M, _O34M]
-ACTIVE_PLAN = _replace(ACTIVE_PLAN, steps=tuple(_O34))
